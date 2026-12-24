@@ -1,0 +1,17 @@
+{
+  "freq": 2422,
+  "clients": {
+    "aa:bb:cc:dd:ee:01": {
+      "auth": true,
+      "assoc": true,
+      "authorized": true,
+      "signal": -42
+    },
+    "aa:bb:cc:dd:ee:02": {
+      "auth": true,
+      "assoc": true,
+      "authorized": true,
+      "signal": -67
+    }
+  }
+}
