@@ -6,6 +6,7 @@ use std::{
 use anyhow::{Context, Result};
 use serde::Serialize;
 use tokio::{sync::watch, time};
+use tracing::info;
 
 use crate::{args::Args, mac::MacAddress, ubus::Ubus};
 
@@ -33,12 +34,14 @@ pub async fn run_poller(
 ) -> Result<()> {
     let tracked: HashSet<MacAddress> = args.tracked_macs.iter().copied().collect();
     let mut interval = time::interval(Duration::from_secs(5));
+    let mut previous_presence = None;
     loop {
         interval.tick().await;
         let interfaces = ubus
             .interfaces()
             .await
             .context("discovering hostapd interfaces")?;
+        let interface_count = interfaces.len();
         let mut present = false;
         for interface in interfaces {
             present |= ubus
@@ -46,12 +49,20 @@ pub async fn run_poller(
                 .await
                 .with_context(|| format!("polling hostapd interface {interface}"))?;
         }
+        let snapshot = PresenceSnapshot {
+            present,
+            known: true,
+            last_successful_poll_unix: unix_now()?,
+        };
+        if previous_presence != Some(snapshot.present) {
+            info!(
+                present = snapshot.present,
+                interface_count, "presence state changed"
+            );
+            previous_presence = Some(snapshot.present);
+        }
         sender
-            .send(PresenceSnapshot {
-                present,
-                known: true,
-                last_successful_poll_unix: unix_now()?,
-            })
+            .send(snapshot)
             .context("publishing presence snapshot")?;
     }
 }

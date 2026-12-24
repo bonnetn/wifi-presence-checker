@@ -26,6 +26,7 @@ async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(&args.log_level)
         .with_ansi(false)
+        .with_target(true)
         .init();
 
     #[cfg(test)]
@@ -45,10 +46,18 @@ async fn main() -> Result<()> {
     let server = axum::serve(listener, app).with_graceful_shutdown(shutdown_signal());
     tokio::select! {
         result = presence::run_poller(ubus, args, presence_tx) => {
-            result.context("presence poller stopped")?;
+            let result = result.context("presence poller stopped");
+            if let Err(error) = &result {
+                error!(error = ?error, "presence poller stopped");
+            }
+            result?;
         }
         result = server => {
-            result.context("HTTP server stopped")?;
+            let result = result.context("HTTP server stopped");
+            if let Err(error) = &result {
+                error!(error = ?error, "HTTP server stopped");
+            }
+            result?;
         }
     }
     Ok(())

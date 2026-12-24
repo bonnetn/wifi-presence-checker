@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, routing::get};
 use tokio::sync::watch;
+use tower_http::trace::{DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
 use crate::presence::PresenceSnapshot;
 
@@ -9,6 +10,12 @@ pub fn router(presence_rx: watch::Receiver<PresenceSnapshot>) -> Router {
     Router::new()
         .route("/presence", get(get_presence))
         .route("/health", get(health))
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(DefaultMakeSpan::new().level(tracing::Level::INFO))
+                .on_request(DefaultOnRequest::new().level(tracing::Level::INFO))
+                .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)),
+        )
         .with_state(Arc::new(AppState { presence_rx }))
 }
 
