@@ -8,6 +8,7 @@ use crate::presence::PresenceSnapshot;
 
 pub fn router(presence_rx: watch::Receiver<PresenceSnapshot>) -> Router {
     Router::new()
+        .route("/", get(get_presence))
         .route("/presence", get(get_presence))
         .route("/health", get(health))
         .layer(
@@ -64,6 +65,21 @@ mod tests {
             .oneshot(Request::builder().uri("/presence").body(Body::empty())?)
             .await?;
         assert_eq!(response.headers()["content-type"], "application/json");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn root_returns_presence_for_existing_clients() -> anyhow::Result<()> {
+        let (_, receiver) = watch::channel(PresenceSnapshot {
+            present: true,
+            known: true,
+            last_successful_poll_unix: 123,
+        });
+        let response = router(receiver)
+            .oneshot(Request::builder().uri("/").body(Body::empty())?)
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(to_bytes(response.into_body(), 32).await?.as_ref(), b"true");
         Ok(())
     }
 
