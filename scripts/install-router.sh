@@ -111,7 +111,7 @@ echo "Copying binary to $router..."
 scp -O "$binary" "$router:/tmp/wifi-presence-server.new"
 
 echo "Installing binary and service configuration..."
-ssh "$router" "cp /tmp/wifi-presence-server.new '$REMOTE_BINARY' && chmod 0755 '$REMOTE_BINARY' && rm -f /tmp/wifi-presence-server.new"
+ssh "$router" "cp /tmp/wifi-presence-server.new '$REMOTE_BINARY.new' && chmod 0755 '$REMOTE_BINARY.new' && mv -f '$REMOTE_BINARY.new' '$REMOTE_BINARY' && rm -f /tmp/wifi-presence-server.new"
 
 ssh "$router" "cat > '$REMOTE_CONFIG'" <<EOF
 config wifi_presence 'main'

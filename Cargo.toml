@@ -20,3 +20,10 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["e
 mockall = "0.15"
 mockall_double = "0.3"
 tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
